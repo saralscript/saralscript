@@ -51,3 +51,7 @@ npm publish
 ## Later versions
 
 Change the code, run `npm version patch`, then `npm publish`.
+
+## Documentation website
+
+[saralscript.github.io](https://saralscript.github.io/) is a copy of the `docs` folder, kept in the `saralscript/saralscript.github.io` repository. After changing the docs, copy the files there, then commit and push.
