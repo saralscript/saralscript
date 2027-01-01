@@ -1,0 +1,11 @@
+# Run with: saralscript --web examples/website.saral
+function page(request) {
+  let name = "friend"
+  if contains(request.query, "name") {
+    name = request.query.name
+  }
+  # html() escapes every value, so visitors cannot inject HTML
+  return html("<h1>Hello {name}</h1><form><input name=\"name\"><button>Greet</button></form>", { name: name })
+}
+
+serve(3000, page)

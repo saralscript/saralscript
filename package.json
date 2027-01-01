@@ -1,0 +1,41 @@
+{
+  "name": "saralscript",
+  "version": "0.1.0",
+  "description": "A small programming language with permissions that are off until you switch them on",
+  "main": "src/interpreter.js",
+  "bin": {
+    "saralscript": "bin/saralscript.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs",
+    "examples/*.saral"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "programming-language",
+    "interpreter",
+    "scripting",
+    "sandbox"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Md Arif Rasool",
+    "url": "https://mdarifrasool.com"
+  },
+  "homepage": "https://mdarifrasool.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdarifrasool/saralscript.git"
+  }
+}
