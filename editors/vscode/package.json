@@ -2,7 +2,7 @@
   "name": "saralscript",
   "displayName": "SaralScript",
   "description": "Syntax colors for SaralScript (.saral) files",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "saralscript",
   "license": "MIT",
   "repository": {

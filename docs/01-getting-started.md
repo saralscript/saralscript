@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Install [Node.js](https://nodejs.org) 20 or newer.
+1. Install [Node.js](https://nodejs.org) 24 or newer.
 2. Install SaralScript:
 
 ```bash
@@ -13,14 +13,14 @@ Working from the source folder instead? Run `npm install` once, then use `node b
 
 ## Colors in VS Code (beta)
 
-Download `saralscript-0.1.0.vsix` from the [latest release](https://github.com/saralscript/saralscript/releases/latest). In VS Code, open the Extensions view, choose **...** then **Install from VSIX...**, and pick the file.
+Download `saralscript-0.2.0.vsix` from the [latest release](https://github.com/saralscript/saralscript/releases/latest). In VS Code, open the Extensions view, choose **...** then **Install from VSIX...**, and pick the file.
 
 ## Your first program
 
 Save this as `hello.saral`:
 
 ```saralscript
-print "Hello from SaralScript"
+pr "Hello from SaralScript"
 ```
 
 ```text

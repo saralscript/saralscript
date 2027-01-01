@@ -4,11 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createInterpreter } = require('../src/interpreter');
-const { createFiles } = require('../src/sandbox');
-const { createNet } = require('../src/net');
-const { createVideo } = require('../src/video');
-const { createAi } = require('../src/ai');
+const { createInterpreter } = require('../src/language/interpreter');
+const { createFiles } = require('../src/platform/files');
+const { createNet } = require('../src/platform/net');
+const { createVideo } = require('../src/platform/video');
+const { createAi } = require('../src/platform/ai');
 const { run, folder } = require('./helpers');
 
 const refused = { name: 'SaralScriptError' };

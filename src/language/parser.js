@@ -1,7 +1,8 @@
 'use strict';
 
 const { SaralScriptError } = require('./error');
-const { tokenize } = require('./lexer');
+const { tokenize, SHORT } = require('./lexer');
+const { layout } = require('./layout');
 
 // Lowest precedence first
 const PRECEDENCE = [
@@ -13,8 +14,12 @@ const PRECEDENCE = [
   ['*', '/', '%'],
 ];
 
-function parse(source) {
-  const tokens = tokenize(source);
+// words that cannot be names, with what they stand for
+const RESERVED = new Map([...SHORT, ['elif', 'else if']]);
+
+// topReturn allows "ret" outside a function, which ends the program with a value
+function parse(source, { topReturn = false } = {}) {
+  const tokens = layout(tokenize(source));
   let pos = 0;
   let loopDepth = 0;
   let functionDepth = 0;
@@ -28,7 +33,11 @@ function parse(source) {
     throw new SaralScriptError(message, token.line, token.type === 'eof');
   };
 
+  const reserved = (token) =>
+    fail(`'${token.value}' is short for '${RESERVED.get(token.value)}', so it cannot be used as a name`, token);
+
   const expect = (type, what = `'${type}'`) => {
+    if (type === 'name' && RESERVED.has(peek().value) && !check('string')) reserved(peek());
     if (!check(type)) fail(`Expected ${what}`);
     return next();
   };
@@ -42,6 +51,9 @@ function parse(source) {
   function statement() {
     const token = peek();
     const { line } = token;
+    if (token.type !== 'string' && RESERVED.has(token.value) && ['=', '+=', '-=', '*=', '/='].includes(tokens[pos + 1].type)) {
+      reserved(token);
+    }
     switch (token.type) {
       case 'let': {
         next();
@@ -78,17 +90,20 @@ function parse(source) {
         return functionStatement();
       case 'return': {
         next();
-        if (functionDepth === 0) fail("'return' only works inside a function", token);
+        if (functionDepth === 0 && !topReturn) fail("'return' only works inside a function", token);
         const value = atStatementEnd() ? null : expression();
         return { type: 'return', value, line };
       }
       default: {
         const target = expression();
-        if (!match('=')) return { type: 'expression', value: target, line };
+        const sign = match('=') ?? match('+=') ?? match('-=') ?? match('*=') ?? match('/=');
+        if (!sign) return { type: 'expression', value: target, line };
         if (target.type !== 'name' && target.type !== 'index') {
-          fail("Only a variable can be on the left of '='", token);
+          fail(`Only a variable can be on the left of '${sign.type}'`, token);
         }
-        return { type: 'assign', target, value: expression(), line };
+        // "x += 1" carries the '+' to be applied to the old value
+        const operator = sign.type.slice(0, -1) || null;
+        return { type: 'assign', target, operator, value: expression(), line };
       }
     }
   }
@@ -123,12 +138,14 @@ function parse(source) {
     return { type: 'try', body, name, otherwise: block(), line };
   }
 
-  function ifStatement() {
-    const { line } = expect('if');
+  function ifStatement(word = 'if') {
+    const { line } = expect(word);
     const condition = expression();
     const then = block();
     let otherwise = null;
-    if (match('else')) {
+    if (check('elif')) {
+      otherwise = [ifStatement('elif')];
+    } else if (match('else')) {
       otherwise = check('if') ? [ifStatement()] : block();
     }
     return { type: 'if', condition, then, otherwise, line };
@@ -169,7 +186,7 @@ function parse(source) {
   }
 
   function block() {
-    expect('{');
+    expect('{', "':' at the end of the line, or '{'");
     const body = statements('}');
     expect('}');
     return body;
@@ -234,7 +251,7 @@ function parse(source) {
     const result = [];
     while (!check('}')) {
       const key = next();
-      if (key.type !== 'name' && key.type !== 'string') fail('Expected a name in the object', key);
+      if (key.type !== 'string' && !/^[A-Za-z_]/.test(String(key.value ?? ''))) fail('Expected a name in the object', key);
       expect(':');
       result.push([key.value, expression()]);
       if (!match(',')) break;
@@ -268,6 +285,7 @@ function parse(source) {
         return inner;
       }
       default:
+        if (RESERVED.has(token.value)) return reserved(token);
         return fail('Expected a value here', token);
     }
   }

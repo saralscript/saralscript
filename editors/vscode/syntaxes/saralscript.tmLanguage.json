@@ -22,7 +22,7 @@
       "match": "\\b[0-9]+(\\.[0-9]+)?\\b"
     },
     {
-      "match": "\\b(function)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "match": "\\b(function|fn|def)\\s+([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
         "1": {
           "name": "storage.type.saralscript"
@@ -39,7 +39,7 @@
           "name": "keyword.control.saralscript"
         }
       },
-      "end": "(?=\\{)|$",
+      "end": "(?=\\{|:\\s*(#|$))|$",
       "patterns": [
         {
           "name": "comment.line.number-sign.saralscript",
@@ -68,15 +68,15 @@
     },
     {
       "name": "keyword.control.saralscript",
-      "match": "\\b(if|else|while|break|continue|return|try|catch|throw)\\b"
+      "match": "\\b(if|elif|else|while|break|continue|return|ret|try|catch|throw)\\b"
     },
     {
       "name": "storage.type.saralscript",
-      "match": "\\b(let|function)\\b"
+      "match": "\\b(let|function|fn|def)\\b"
     },
     {
       "name": "keyword.other.saralscript",
-      "match": "\\bprint\\b"
+      "match": "\\b(print|pr)\\b"
     },
     {
       "name": "keyword.operator.logical.saralscript",
@@ -88,7 +88,7 @@
     },
     {
       "name": "support.function.saralscript",
-      "match": "\\b(ask_ai|contains|escape_html|fetch|file_exists|html|import|input|join|keys|len|lower|number|parse_json|push|random|read_file|remove|replace|serve|split|text|to_json|trim|upper|video_audio|video_cut|video_resize|write_file)\\b(?=\\s*\\()"
+      "match": "\\b(ask_ai|contains|escape_html|fetch|file_exists|html|import|input|join|keys|len|lower|number|parse_json|push|random|read_file|remove|replace|serve|split|text|to_json|trim|upper|video_audio|video_cut|video_resize|write_file|reply|reply_json|redirect|db_add|db_all|db_get|db_update|db_delete|hash_password|check_password|db_page|db_find|db_count|password_problem|random_token|now|end_sessions|save_upload|send_upload|delete_upload|on_socket|ws_join|ws_send|ws_broadcast|send_email|payment_link|payment_status|str|num|rand|add|has|json|read|write|go|mail|hash|check|save|all|get|find|update|erase|count|match_path|slug|redirect_permanent|reply_xml|reply_text|json_ld|every|after|daily|use)\\b(?=\\s*\\()"
     },
     {
       "name": "entity.name.function.saralscript",

@@ -67,5 +67,8 @@ test('website: answers, protections and fresh limits per request', async (t) => 
   assert.strictEqual((await get(port, '/', { origin: 'https://evil.com' })).status, 403);
   assert.strictEqual((await get(port, '/', { 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.strictEqual((await get(port, '/', { 'sec-fetch-site': 'same-origin' })).status, 200);
-  assert.strictEqual((await get(port, '/', {}, 'POST')).status, 405);
+  // a change must name this website as its origin
+  assert.strictEqual((await get(port, '/', {}, 'POST')).status, 403);
+  assert.strictEqual((await get(port, '/', { origin: `http://localhost:${port}`, host: `localhost:${port}` }, 'POST')).status, 200);
+  assert.strictEqual((await get(port, '/', {}, 'OPTIONS')).status, 403);
 });

@@ -3,16 +3,13 @@
 `serve(port, function)` calls your function for every page request. The function gets an object with `path` and `query`, and returns HTML.
 
 ```saralscript
-function page(request) {
-  if request.path != "/" {
-    return "<h1>Not found</h1>"
-  }
-  let name = "friend"
-  if contains(request.query, "name") {
+fn page(request):
+  if request.path != "/":
+    ret "<h1>Not found</h1>"
+  name = "friend"
+  if contains(request.query, "name"):
     name = request.query.name
-  }
-  return html("<h1>Hello {name}</h1><form><input name=\"name\"><button>Greet</button></form>", { name: name })
-}
+  ret html("<h1>Hello {name}</h1><form><input name=\"name\"><button>Greet</button></form>", { name: name })
 
 serve(3000, page)
 ```
@@ -29,13 +26,14 @@ Open http://localhost:3000. Press Ctrl+C to stop.
 
 The server also:
 
-- listens on your computer only, so other machines cannot connect
-- rejects requests that come from other websites or use another host name
-- blocks all JavaScript and outside resources on your pages
-- accepts only GET requests
+- listens on your computer only, unless you pass `--web-host`
+- rejects changes sent from other websites
+- runs JavaScript only from your `public/` folder, never from inside a page
 - stops slow connections and stuck page functions
 - never shows error details to the visitor
 
-No server can promise that no attack is possible, and SaralScript has not had a security audit. It is meant for tools you use on your own computer. **It is not ready to be a public website**, and it has no logins, HTTPS or database.
+No server can promise that no attack is possible, and SaralScript has not had a security audit.
+
+For logins and APIs see [Full-stack web apps](12-full-stack-apps.md), and for the rest [Databases](13-databases.md), [uploads and live messages](14-uploads-live-email-payments.md) and [putting your app online](15-putting-online.md).
 
 Next: [Video](08-video.md)

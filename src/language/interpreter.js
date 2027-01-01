@@ -3,7 +3,7 @@
 const path = require('node:path');
 const { SaralScriptError } = require('./error');
 const { parse } = require('./parser');
-const { registerBuiltins } = require('./builtins');
+const { registerBuiltins } = require('../builtins');
 const { limitError, isFunction, isTrue, render } = require('./values');
 
 // Stops runaway programs. Counts are for one run (or one website request).
@@ -19,6 +19,12 @@ const LIMITS = {
   requests: 50,
   videos: 20,
   aiCalls: 50,
+  hashes: 10,
+  records: 10_000,
+  emails: 3,
+  payments: 5,
+  saved: 5,
+  packages: 50,
 };
 
 const BREAK = { signal: 'break' };
@@ -47,25 +53,38 @@ function createInterpreter({
   video = null,
   web = null,
   ai = null,
+  db = null,
+  uploads = null,
+  email = null,
+  payments = null,
+  jobs = null,
+  packages = null,
   limits: overrides = {},
 } = {}) {
   const limits = { ...LIMITS, ...overrides };
   const builtins = new Scope();
   const globals = new Scope(builtins);
+  globals.home = true;
   const modules = new Map();
   const loading = new Set();
   const counts = {};
   let depth = 0;
+  // when limits.milliseconds is set: the moment the program must be finished
+  let deadline = 0;
+  let ticks = 0;
 
   function reset() {
-    Object.assign(counts, { steps: 0, memory: 0, writes: 0, requests: 0, videos: 0 });
+    Object.assign(counts, { steps: 0, memory: 0, writes: 0, requests: 0, videos: 0, hashes: 0, records: 0, emails: 0, payments: 0, saved: 0, packages: 0 });
     depth = 0;
+    deadline = limits.milliseconds ? Date.now() + limits.milliseconds : 0;
   }
   reset();
 
   function work(amount, line) {
     counts.steps += amount;
-    if (counts.steps > limits.steps) {
+    // the clock is read only now and then, because reading it costs time too
+    const late = deadline && (++ticks & 63) === 0 && Date.now() > deadline;
+    if (late || counts.steps > limits.steps) {
       throw limitError('Program ran for too long (is a loop stuck?)', line);
     }
   }
@@ -91,7 +110,7 @@ function createInterpreter({
 
   registerBuiltins({
     native, limits, counts, work, use, makeText, show,
-    input, files, net, video, web, ai, invoke,
+    input, files, net, video, web, ai, db, uploads, email, payments, jobs, packages, invoke,
   });
 
   // import("file.saral") runs another file once and returns its names as an object
@@ -116,6 +135,7 @@ function createInterpreter({
     work(source.length / 100, line);
 
     const scope = new Scope(builtins);
+    scope.home = true;
     loading.add(key);
     try {
       execute(parse(source), scope);
@@ -255,14 +275,35 @@ function createInterpreter({
     if (typeof key !== 'string') throw new SaralScriptError('An object name must be text', line);
   }
 
+  // is `scope` the function's own scope or a block within it?
+  function inside(scope, home) {
+    for (let current = scope; current; current = current.parent) {
+      if (current === home) return true;
+      if (current.home) return false;
+    }
+    return false;
+  }
+
   function assign(node, scope) {
-    const { target } = node;
+    const { target, operator } = node;
+    // the new value: for "+=" and friends, worked out from the old one
+    const value = (old) => (operator
+      ? combine(operator, old(), evaluate(node.value, scope), node.line)
+      : evaluate(node.value, scope));
     if (target.type === 'name') {
+      // a new name belongs to the function it is written in, not only to one block
+      let home = scope;
+      while (!home.home) home = home.parent;
       const owner = scope.find(target.name);
-      if (!owner || owner === builtins) {
-        throw new SaralScriptError(`Create '${target.name}' with let first`, node.line);
+      // a function from outside is not replaced by accident; a local name is made instead
+      const protect = owner && !operator && isFunction(owner.values.get(target.name)) && !inside(owner, home);
+      if (owner && owner !== builtins && !protect) {
+        owner.values.set(target.name, value(() => owner.values.get(target.name)));
+        return;
       }
-      owner.values.set(target.name, evaluate(node.value, scope));
+      if (operator) throw new SaralScriptError(`Nothing is named '${target.name}'`, node.line);
+      const first = evaluate(node.value, scope);
+      home.values.set(target.name, first);
       return;
     }
     const container = evaluate(target.object, scope);
@@ -270,17 +311,18 @@ function createInterpreter({
     if (container instanceof Map) {
       checkKey(index, node.line);
       if (!container.has(index)) {
+        if (operator) throw new SaralScriptError(`Name not found: ${show(index)}`, node.line);
         if (container.size >= limits.list) throw limitError('Object became too large', node.line);
         use(1 + index.length, node.line);
       }
-      container.set(index, evaluate(node.value, scope));
+      container.set(index, value(() => container.get(index)));
       return;
     }
     if (!Array.isArray(container)) {
       throw new SaralScriptError('Only list or object items can be changed', node.line);
     }
     checkIndex(container, index, node.line);
-    container[index] = evaluate(node.value, scope);
+    container[index] = value(() => container[index]);
   }
 
   function evaluate(node, scope) {
@@ -331,7 +373,10 @@ function createInterpreter({
     if (operator === 'and') return isTrue(left) && isTrue(evaluate(node.right, scope));
     if (operator === 'or') return isTrue(left) || isTrue(evaluate(node.right, scope));
 
-    const right = evaluate(node.right, scope);
+    return combine(operator, left, evaluate(node.right, scope), line);
+  }
+
+  function combine(operator, left, right, line) {
     if (operator === '==') return left === right;
     if (operator === '!=') return left !== right;
     if (operator === '+' && (typeof left === 'string' || typeof right === 'string')) {
@@ -382,6 +427,7 @@ function createInterpreter({
   function apply(fn, args, line) {
     if (depth >= limits.depth) throw limitError(`${fn.name}() called itself too many times`, line);
     const local = new Scope(fn.scope);
+    local.home = true;
     fn.params.forEach((param, i) => local.values.set(param, args[i]));
     depth++;
     try {
@@ -392,16 +438,25 @@ function createInterpreter({
     }
   }
 
-  // Used by the website: each request gets fresh limits
-  function invoke(fn, argument) {
+  // Used by the website and jobs: each time the function gets fresh limits
+  function invoke(fn, makeArgument) {
     reset();
-    return makeText(apply(fn, [argument]));
+    return apply(fn, makeArgument ? [makeArgument()] : []);
   }
 
   return {
     run(source) {
       reset();
       execute(parse(source), globals);
+    },
+    // Runs a program that reads `data` and may "ret" a value. Both travel as JSON text.
+    evaluate(source, data) {
+      reset();
+      const scope = new Scope(builtins);
+      scope.home = true;
+      scope.values.set('data', builtins.values.get('parse_json').fn([data]));
+      const result = execute(parse(source, { topReturn: true }), scope);
+      return render(result?.value ?? null, limits, true);
     },
   };
 }

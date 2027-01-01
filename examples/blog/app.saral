@@ -1,0 +1,61 @@
+# A blog that search engines can read: clean addresses, page titles and descriptions,
+# a sitemap, structured data and correct 404 and 301 answers.
+# Run with: saralscript --web examples/blog/app.saral
+
+def site():
+    ret "https://example.com"
+
+def add_post(title, summary, body):
+    save("posts", { slug: slug(title), title: title, summary: summary, body: body })
+
+# a few posts, the first time the program runs
+if count("posts") == 0:
+    add_post("What is SaralScript", "A small language for web apps.", "SaralScript runs on Node.js.")
+    add_post("Routes made simple", "How addresses work.", "Use match_path() for parts of an address.")
+
+def page(title, description, path, content):
+    head = html("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title}</title><meta name=\"description\" content=\"{description}\"><link rel=\"canonical\" href=\"{url}\"><meta property=\"og:title\" content=\"{title}\"><meta property=\"og:description\" content=\"{description}\"><meta property=\"og:url\" content=\"{url}\"><link rel=\"stylesheet\" href=\"/style.css\">", { title: title, description: description, url: site() + path })
+    ret head + "</head><body><main>" + content + "</main></body></html>"
+
+def home():
+    items = ""
+    for post in all("posts"):
+        items += html("<li><a href=\"/blog/{slug}\">{title}</a><p>{summary}</p></li>", post)
+    ret page("My blog", "Notes about building web apps.", "/", "<h1>My blog</h1><ul>" + items + "</ul>")
+
+def show(post):
+    data = json_ld({ "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, description: post.summary })
+    content = html("<article><h1>{title}</h1><p>{body}</p></article><p><a href=\"/\">All posts</a></p>", post)
+    ret page(post.title, post.summary, "/blog/" + post.slug, data + content)
+
+def sitemap():
+    urls = html("<url><loc>{url}</loc></url>", { url: site() + "/" })
+    for post in all("posts"):
+        urls += html("<url><loc>{url}</loc></url>", { url: site() + "/blog/" + post.slug })
+    ret reply_xml("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + urls + "</urlset>")
+
+def missing():
+    ret reply(404, page("Page not found", "This page does not exist.", "/404", "<h1>Page not found</h1><p><a href=\"/\">All posts</a></p>"))
+
+def app(request):
+    path = request.path
+    if path == "/":
+        ret home()
+    if path == "/sitemap.xml":
+        ret sitemap()
+    if path == "/robots.txt":
+        ret reply_text("User-agent: *\nAllow: /\nSitemap: " + site() + "/sitemap.xml\n")
+
+    # an old address that moved for good
+    old = match_path("/post/:name", path)
+    if old != null:
+        ret redirect_permanent("/blog/" + slug(old.name))
+
+    wanted = match_path("/blog/:name", path)
+    if wanted != null:
+        found = find("posts", "slug", wanted.name)
+        if len(found) > 0:
+            ret show(found[0])
+    ret missing()
+
+serve(3000, app)

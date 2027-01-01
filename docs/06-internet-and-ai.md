@@ -9,9 +9,9 @@ saralscript --net=api.github.com repo.saral
 ```
 
 ```saralscript
-let answer = fetch("https://api.github.com/repos/nodejs/node")
-let repo = parse_json(answer)
-print repo.name
+answer = fetch("https://api.github.com/repos/nodejs/node")
+repo = parse_json(answer)
+pr repo.name
 ```
 
 Only `https://` GET requests to the listed sites work. Redirects are refused. An answer can be up to 1 MB.
@@ -34,12 +34,11 @@ saralscript --ai ask.saral
 ```
 
 ```saralscript
-try {
-  let answer = ask_ai("Explain recursion in two lines")
-  print answer
-} catch problem {
-  print problem
-}
+try:
+  answer = ask_ai("Explain recursion in two lines")
+  pr answer
+catch problem:
+  pr problem
 ```
 
 A SaralScript program has no way to read the key.

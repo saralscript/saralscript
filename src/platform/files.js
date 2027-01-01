@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { SaralScriptError } = require('./error');
+const { SaralScriptError } = require('../language/error');
 
 const MAX_FILE_BYTES = 1_000_000;
 
@@ -50,6 +50,19 @@ function createFiles(folder) {
       // code that came from the internet or from an AI answer
       if (/\.saral$/i.test(file.replace(/[. ]+$/, ''))) {
         throw new SaralScriptError('A program cannot write .saral files');
+      }
+      // files in public/ are sent to visitors as they are, including scripts
+      const first = path.relative(root, file).split(path.sep)[0].replace(/[. ]+$/, '');
+      if (first.toLowerCase() === 'public') {
+        throw new SaralScriptError('A program cannot write into the public folder');
+      }
+      // a program must not change the code of packages, or what npm would run
+      const parts = path.relative(root, file).split(path.sep).map((part) => part.replace(/[. ]+$/, '').toLowerCase());
+      if (parts.includes('node_modules') || /^package(-lock)?\.json$/.test(parts.at(-1))) {
+        throw new SaralScriptError('A program cannot change packages or package.json');
+      }
+      if (first.toLowerCase() === 'data' && /\.db(-\w+)?[. ]*$/i.test(file)) {
+        throw new SaralScriptError('A program cannot write over the database file');
       }
       if (Buffer.byteLength(text) > MAX_FILE_BYTES) {
         throw new SaralScriptError('That is too much data to write to a file');

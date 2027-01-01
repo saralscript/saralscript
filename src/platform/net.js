@@ -2,7 +2,7 @@
 
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { SaralScriptError } = require('./error');
+const { SaralScriptError } = require('../language/error');
 
 const CHILD = path.join(__dirname, 'fetch-child.js');
 

@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { SaralScriptError } = require('./error');
+const { SaralScriptError } = require('../language/error');
 
 // The input type is fixed by the file name, so that a disguised playlist
 // cannot make FFmpeg open other files

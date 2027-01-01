@@ -5,12 +5,12 @@
 Positions start at 0.
 
 ```saralscript
-let fruits = ["apple", "mango"]
+fruits = ["apple", "mango"]
 push(fruits, "kiwi")
 fruits[0] = "banana"
-print fruits, len(fruits), fruits[1]
-print remove(fruits, 1)
-print fruits, contains(fruits, "kiwi")
+pr fruits, len(fruits), fruits[1]
+pr remove(fruits, 1)
+pr fruits, contains(fruits, "kiwi")
 ```
 
 ```text
@@ -24,17 +24,16 @@ mango
 An object stores named values.
 
 ```saralscript
-let user = { name: "Asha", age: 20 }
+user = { name: "Asha", age: 20 }
 user.city = "Pune"
-print user.name, user["age"]
-print keys(user)
+pr user.name, user["age"]
+pr keys(user)
 
-for key in user {
-  print key, "=", user[key]
-}
+for key in user:
+  pr key, "=", user[key]
 
 remove(user, "age")
-print user, contains(user, "age")
+pr user, contains(user, "age")
 ```
 
 ```text
@@ -49,11 +48,11 @@ city = Pune
 ## Text
 
 ```saralscript
-let parts = split("red,green,blue", ",")
-print parts
-print join(parts, " | ")
-print upper("hi"), lower("HI"), trim("  x  ")
-print replace("a-b-c", "-", "+")
+parts = split("red,green,blue", ",")
+pr parts
+pr join(parts, " | ")
+pr upper("hi"), lower("HI"), trim("  x  ")
+pr replace("a-b-c", "-", "+")
 ```
 
 ```text
@@ -66,9 +65,9 @@ a+b+c
 ## JSON
 
 ```saralscript
-let data = parse_json("{\"name\": \"Asha\", \"tags\": [1, 2]}")
-print data.name, data.tags
-print to_json(data)
+data = parse_json("{\"name\": \"Asha\", \"tags\": [1, 2]}")
+pr data.name, data.tags
+pr to_json(data)
 ```
 
 ```text

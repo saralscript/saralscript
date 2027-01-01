@@ -1,16 +1,13 @@
 # The first SaralScript program
-let name = "World"
-print "Hello", name
+name = "World"
+pr "Hello", name
 
-function factorial(n) {
-  if n <= 1 {
-    return 1
-  }
-  return n * factorial(n - 1)
-}
+fn factorial(n):
+  if n <= 1:
+    ret 1
+  ret n * factorial(n - 1)
 
-let results = []
-for i = 1 to 5 {
+results = []
+for i = 1 to 5:
   push(results, factorial(i))
-}
-print "Factorials:", results
+pr "Factorials:", results

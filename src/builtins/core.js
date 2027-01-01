@@ -1,40 +1,15 @@
 'use strict';
 
-const { SaralScriptError } = require('./error');
-const { limitError, isFunction, render } = require('./values');
+// Lists, objects, text, HTML, JSON and other basics
+const crypto = require('node:crypto');
+const { limitError, render } = require('../language/values');
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 
-// Adds the built-in functions. `runtime` is the interpreter's bookkeeping.
-function registerBuiltins(runtime) {
-  const {
-    native, limits, counts, work, use, makeText, show,
-    input, files, net, video, web, ai, invoke,
-  } = runtime;
-
-  const need = (ok, message, line) => {
-    if (!ok) throw new SaralScriptError(message, line);
-  };
-  const needText = (value, who, line) =>
-    need(typeof value === 'string', `${who}() needs text`, line);
-  const checkSize = (size, line) => {
-    if (size > limits.list) throw limitError('List became too large', line);
-  };
-
-  // Runs something outside the language and reports its failure as a SaralScript error
-  function outside(line, failure, action) {
-    try {
-      return action();
-    } catch (error) {
-      if (error instanceof SaralScriptError) {
-        error.line ??= line;
-        throw error;
-      }
-      throw new SaralScriptError(failure, line);
-    }
-  }
-
+function register({
+  native, limits, work, use, makeText, show, input, need, needText, checkSize, outside, fromJson,
+}) {
   // ---- lists, objects, text ----
 
   native('len', 1, ([value], line) => {
@@ -148,20 +123,6 @@ function registerBuiltins(runtime) {
 
   // ---- JSON ----
 
-  function fromJson(data, line, depth = 0) {
-    use(1, line);
-    if (typeof data === 'string') return makeText(data, line);
-    if (data === null || typeof data !== 'object') return data;
-    if (depth >= limits.nesting) throw limitError('Data is nested too deeply', line);
-    const entries = Object.entries(data);
-    checkSize(entries.length, line);
-    work(entries.length, line);
-    if (Array.isArray(data)) return data.map((item) => fromJson(item, line, depth + 1));
-    return new Map(entries.map(([key, item]) => {
-      use(key.length, line);
-      return [key, fromJson(item, line, depth + 1)];
-    }));
-  }
   native('parse_json', 1, ([text], line) => {
     needText(text, 'parse_json', line);
     return fromJson(outside(line, 'This is not valid JSON', () => JSON.parse(text)), line);
@@ -183,62 +144,9 @@ function registerBuiltins(runtime) {
       'random(small, big) needs two whole numbers', line);
     return min + Math.floor(Math.random() * (max - min + 1));
   });
-
-  // ---- files ----
-
-  function useFile(name, line, action) {
-    need(files, 'File access is not available here', line);
-    need(typeof name === 'string' && name !== '', 'Give the file name as text', line);
-    return outside(line, `Could not use the file: ${name}`, action);
-  }
-  native('read_file', 1, ([name], line) => useFile(name, line, () => makeText(files.read(name), line)));
-  native('write_file', 2, ([name, value], line) => useFile(name, line, () => {
-    if (++counts.writes > limits.writes) throw limitError('Too many file writes', line);
-    files.write(name, makeText(value, line));
-    return null;
-  }));
-  native('file_exists', 1, ([name], line) => useFile(name, line, () => files.exists(name)));
-
-  // ---- AI, internet, website, video: off unless switched on ----
-
-  // counted over the whole life of the program, because every call costs money
-  let aiCalls = 0;
-  native('ask_ai', 1, ([prompt], line) => {
-    need(ai, 'AI is off. Run with --ai', line);
-    needText(prompt, 'ask_ai', line);
-    if (++aiCalls > limits.aiCalls) throw limitError('Too many AI requests', line);
-    return makeText(outside(line, 'The AI request failed', () => ai.ask(prompt)), line);
-  });
-
-  native('fetch', 1, ([url], line) => {
-    need(net, 'Internet is off. Run with --net=site.com', line);
-    needText(url, 'fetch', line);
-    if (++counts.requests > limits.requests) throw limitError('Too many internet requests', line);
-    return makeText(outside(line, 'The internet request failed', () => net.get(url)), line);
-  });
-
-  native('serve', 2, ([port, handler], line) => {
-    need(web, 'Websites are off. Run with --web', line);
-    need(Number.isInteger(port) && port >= 1024 && port <= 65535, 'Use a port from 1024 to 65535', line);
-    need(isFunction(handler) && !handler.native && handler.params.length === 1,
-      'serve() needs a function with one input', line);
-    outside(line, 'Could not start the website', () => web.serve(port, ({ path, query }) =>
-      invoke(handler, new Map([['path', path], ['query', new Map(query)]]))));
-    return null;
-  });
-
-  function editVideo(name, line, action) {
-    need(video, 'Video editing is off. Run with --video', line);
-    if (++counts.videos > limits.videos) throw limitError('Too many video jobs', line);
-    outside(line, `The video job failed: ${show(name)}`, action);
-    return null;
-  }
-  native('video_cut', 4, ([from, to, start, seconds], line) =>
-    editVideo(from, line, () => video.cut(from, to, start, seconds)));
-  native('video_resize', 3, ([from, to, width], line) =>
-    editVideo(from, line, () => video.resize(from, to, width)));
-  native('video_audio', 2, ([from, to], line) =>
-    editVideo(from, line, () => video.audio(from, to)));
+  native('random_token', 0, (inputs, line) => makeText(crypto.randomBytes(32).toString('base64url'), line));
+  // seconds since 1970, for things that expire
+  native('now', 0, () => Math.floor(Date.now() / 1000));
 }
 
-module.exports = { registerBuiltins };
+module.exports = register;

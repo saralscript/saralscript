@@ -2,15 +2,15 @@
 
 ## Variables and values
 
-`let` creates a variable. Use `=` without `let` to change it. Lines starting with `#` are comments.
+`=` creates a variable, or changes it. Lines starting with `#` are comments. `pr` is short for `print`.
 
 ```saralscript
 # numbers, text, true, false, null
-let age = 20
-let name = "Asha"
-let active = true
-age = age + 1
-print name, age, active, null
+age = 20
+name = "Asha"
+active = true
+age += 1
+pr name, age, active, null
 ```
 
 ```text
@@ -22,9 +22,9 @@ Asha 21 true null
 Math: `+ - * / %`. Compare: `== != < > <= >=`. Logic: `and`, `or`, `not`.
 
 ```saralscript
-print 2 + 3 * 4, 7 % 3, 10 / 4
-print 5 > 3 and not false
-print "Total: " + 10
+pr 2 + 3 * 4, 7 % 3, 10 / 4
+pr 5 > 3 and not false
+pr "Total: " + 10
 ```
 
 ```text
@@ -37,15 +37,16 @@ Only `false` and `null` count as false.
 
 ## Conditions
 
+End the line with `:` and indent what belongs to it, as in Python. Braces `{ }` work too. All the rules are on [one page](16-writing-rules.md).
+
 ```saralscript
-let marks = 72
-if marks >= 80 {
-  print "Great"
-} else if marks >= 33 {
-  print "Pass"
-} else {
-  print "Fail"
-}
+marks = 72
+if marks >= 80:
+  pr "Great"
+elif marks >= 33:
+  pr "Pass"
+else:
+  pr "Fail"
 ```
 
 ```text
@@ -57,20 +58,18 @@ Pass
 `for` counts from the first number to the last, including both. `break` leaves a loop and `continue` skips to the next round.
 
 ```saralscript
-for i = 1 to 3 {
-  print i
-}
+for i = 1 to 3:
+  pr i
 
-for letter in "ok" {
-  print letter
-}
+for letter in "ok":
+  pr letter
 
-let n = 10
-while n > 0 {
-  n = n - 4
-  if n < 5 { break }
-}
-print n
+n = 10
+while n > 0:
+  n -= 4
+  if n < 5:
+    break
+pr n
 ```
 
 ```text
@@ -87,8 +86,8 @@ k
 `input()` returns text. Use `number()` to turn it into a number. It works when you run a file, not in interactive mode.
 
 ```saralscript
-let name = input("Your name: ")
-print "Hi", name
+name = input("Your name: ")
+pr "Hi", name
 ```
 
 Next: [Functions, errors and imports](03-functions-errors-imports.md)

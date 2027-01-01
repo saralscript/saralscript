@@ -3,10 +3,9 @@
 ## Functions
 
 ```saralscript
-function add(a, b) {
-  return a + b
-}
-print add(2, 3)
+fn add(a, b):
+  ret a + b
+pr add(2, 3)
 ```
 
 ```text
@@ -18,18 +17,15 @@ print add(2, 3)
 `try` runs code, and `catch` receives the message if something goes wrong. `throw` raises your own error.
 
 ```saralscript
-function divide(a, b) {
-  if b == 0 {
+fn divide(a, b):
+  if b == 0:
     throw "b must not be zero"
-  }
-  return a / b
-}
+  ret a / b
 
-try {
-  print divide(1, 0)
-} catch problem {
-  print "Problem:", problem
-}
+try:
+  pr divide(1, 0)
+catch problem:
+  pr "Problem:", problem
 ```
 
 ```text
@@ -44,14 +40,13 @@ Limit errors (endless loop, too much memory) cannot be caught.
 
 ```saralscript
 # file: shapes.saral
-function area(width, height) {
-  return width * height
-}
+fn area(width, height):
+  ret width * height
 ```
 
 ```saralscript
-let shapes = import("shapes.saral")
-print shapes.area(3, 4)
+shapes = import("shapes.saral")
+pr shapes.area(3, 4)
 ```
 
 ```text

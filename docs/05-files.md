@@ -3,13 +3,12 @@
 A program can read and write files in **its own folder** and the folders inside it.
 
 ```saralscript
-let file = "notes.txt"
+file = "notes.txt"
 write_file(file, "first line")
 
-if file_exists(file) {
+if file_exists(file):
   write_file(file, read_file(file) + "\nsecond line")
-}
-print read_file(file)
+pr read_file(file)
 ```
 
 ```text

@@ -1,0 +1,157 @@
+# A full-stack to-do app: accounts, database, pages and a JSON API.
+# Run with: saralscript --web examples/todo-app/app.saral
+
+# ---- pages ----
+
+fn page(title, content):
+  head = html("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title}</title><link rel=\"stylesheet\" href=\"/style.css\"></head><body><main><h1>{title}</h1>", { title: title })
+  ret head + content + "</main><script src=\"/app.js\"></script></body></html>"
+
+fn account_form(action, button, message):
+  form = html("<p class=\"message\">{message}</p><form method=\"post\" action=\"{action}\"><label>Name <input name=\"name\" required maxlength=\"30\" autocomplete=\"username\"></label><label>Password <input name=\"password\" type=\"password\" required minlength=\"10\" maxlength=\"200\"></label><button>{button}</button></form>", { action: action, button: button, message: message })
+  if action == "/login":
+    ret form + "<p><a href=\"/signup\">Create an account</a></p>"
+  ret form + "<p><a href=\"/login\">I already have an account</a></p>"
+
+fn todo_page(user):
+  items = ""
+  for todo in db_find("todos", "user", user.id):
+    checked = ""
+    if todo.done:
+      checked = "done"
+    items += html("<li class=\"{state}\"><button class=\"toggle\" data-id=\"{id}\" type=\"button\">Done</button><span>{title}</span><form method=\"post\" action=\"/delete\"><input type=\"hidden\" name=\"id\" value=\"{id}\"><button>Delete</button></form></li>", { state: checked, id: todo.id, title: todo.title })
+  top = html("<p>Signed in as <strong>{name}</strong></p><form method=\"post\" action=\"/add\"><label>New task <input name=\"title\" required maxlength=\"200\"></label><button>Add</button></form>", { name: user.name })
+  logout = "<p><a href=\"/password\">Change password</a></p><form method=\"post\" action=\"/logout\"><button>Log out</button></form>"
+  ret page("My tasks", top + "<ul>" + items + "</ul>" + logout)
+
+# ---- helpers ----
+
+fn field(request, name):
+  if contains(request.form, name):
+    ret trim(request.form[name])
+  ret ""
+
+# passwords are used exactly as typed, without trim()
+fn secret(request, name):
+  if contains(request.form, name):
+    ret request.form[name]
+  ret ""
+
+fn find_user(name):
+  found = db_find("users", "name", name)
+  if len(found) > 0:
+    ret found[0]
+  ret null
+
+# works the same, and takes as long, when there is no such user
+fn password_is(password, user):
+  if password == "" or len(password) > 200:
+    ret false
+  saved = null
+  if user != null:
+    saved = user.password
+  ret check_password(password, saved)
+
+fn signed_in(request):
+  if contains(request.session, "user"):
+    ret db_get("users", request.session.user)
+  ret null
+
+# a task that belongs to this user, or null
+fn own_todo(user, id):
+  todo = db_get("todos", id)
+  if todo != null and todo.user == user.id:
+    ret todo
+  ret null
+
+# ---- routes ----
+
+fn signup(request):
+  name = field(request, "name")
+  password = secret(request, "password")
+  if name == "" or len(name) > 30:
+    ret reply(400, page("Sign up", account_form("/signup", "Sign up", "Give a name of up to 30 characters.")))
+  problem = password_problem(password)
+  if problem != null:
+    ret reply(400, page("Sign up", account_form("/signup", "Sign up", problem)))
+  if find_user(name) != null:
+    ret reply(409, page("Sign up", account_form("/signup", "Sign up", "That name is taken.")))
+  user = db_add("users", { name: name, password: hash_password(password) })
+  request.session["user"] = user.id
+  ret redirect("/")
+
+fn login(request):
+  user = find_user(field(request, "name"))
+  if password_is(secret(request, "password"), user):
+    request.session["user"] = user.id
+    ret redirect("/")
+  ret reply(401, page("Log in", account_form("/login", "Log in", "Wrong name or password.")))
+
+fn password_form(message):
+  ret page("Change password", html("<p class=\"message\">{message}</p><form method=\"post\"><label>Current password <input name=\"current\" type=\"password\" required maxlength=\"200\"></label><label>New password <input name=\"new\" type=\"password\" required minlength=\"10\" maxlength=\"200\"></label><button>Change</button></form><p><a href=\"/\">Back to your tasks</a></p>", { message: message }))
+
+fn change_password(request, user):
+  password = secret(request, "new")
+  if not password_is(secret(request, "current"), user):
+    ret reply(401, password_form("The current password is wrong."))
+  problem = password_problem(password)
+  if problem != null:
+    ret reply(400, password_form(problem))
+  db_update("users", user.id, { password: hash_password(password) })
+  # every other browser of this user is logged out, and this one gets a new id
+  end_sessions("user", user.id)
+  request.session["changed"] = now()
+  ret redirect("/")
+
+fn app(request):
+  path = request.path
+  post = request.method == "POST"
+
+  if path == "/signup":
+    if post:
+      ret signup(request)
+    ret page("Sign up", account_form("/signup", "Sign up", ""))
+  if path == "/login":
+    if post:
+      ret login(request)
+    ret page("Log in", account_form("/login", "Log in", ""))
+
+  # everything below needs a signed in user
+  user = signed_in(request)
+  if user == null:
+    if path == "/":
+      ret redirect("/login")
+    ret reply_json(401, { error: "Log in first" })
+
+  if path == "/":
+    ret todo_page(user)
+  if path == "/password":
+    if post:
+      ret change_password(request, user)
+    ret password_form("")
+  if path == "/add" and post:
+    title = field(request, "title")
+    if title != "" and len(title) <= 200:
+      db_add("todos", { user: user.id, title: title, done: false })
+    ret redirect("/")
+  if path == "/delete" and post:
+    todo = own_todo(user, number(field(request, "id")))
+    if todo != null:
+      db_delete("todos", todo.id)
+    ret redirect("/")
+  if path == "/logout" and post:
+    remove(request.session, "user")
+    ret redirect("/login")
+
+  # JSON API, used by public/app.js
+  if path == "/api/todos":
+    ret reply_json(200, db_find("todos", "user", user.id))
+  if path == "/api/toggle" and post:
+    todo = own_todo(user, request.json.id)
+    if todo == null:
+      ret reply_json(404, { error: "No such task" })
+    ret reply_json(200, db_update("todos", todo.id, { done: not todo.done }))
+
+  ret reply(404, page("Not found", "<p><a href=\"/\">Back to your tasks</a></p>"))
+
+serve(3000, app)

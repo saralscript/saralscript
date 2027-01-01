@@ -5,7 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createFiles } = require('../src/sandbox');
+const { createFiles } = require('../src/platform/files');
+const { createDb } = require('../src/db');
+const { createUploads } = require('../src/platform/uploads');
 const { run, folder } = require('./helpers');
 
 const root = path.join(__dirname, '..');
@@ -16,8 +18,18 @@ const stubs = {
   input: () => 'Asha',
   net: { get: () => '{"name": "node"}' },
   ai: { ask: () => 'an answer' },
-  web: { serve: (port, handle) => handle({ path: '/', query: new URLSearchParams('name=x') }) },
+  web: {
+    serve: (port, handle) => handle({ path: '/', query: new URLSearchParams('name=x') }),
+    onSocket: () => {},
+  },
+  email: { send: () => 'email-1' },
+  payments: {
+    create: () => ({ id: 'plink_abc123', url: 'https://rzp.io/i/x', paid: false }),
+    status: () => ({ paid: false }),
+  },
   video: { cut: () => {}, resize: () => {}, audio: () => {} },
+  jobs: { every: () => {}, after: () => {}, daily: () => {} },
+  packages: { call: (name) => (name === 'slugify' ? 'Hello-World' : true) },
 };
 
 for (const page of pages) {
@@ -33,7 +45,7 @@ for (const page of pages) {
         fs.writeFileSync(path.join(dir, file), code);
         continue;
       }
-      const lines = run(code, { files: createFiles(dir), ...stubs });
+      const lines = run(code, { files: createFiles(dir), db: createDb(dir), uploads: createUploads(dir), ...stubs });
       if (expected !== undefined) assert.strictEqual(`${lines.join('\n')}\n`, expected, code);
     }
   });

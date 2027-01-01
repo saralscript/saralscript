@@ -3,17 +3,27 @@
 A small programming language that runs on Node.js. Internet, websites, video and AI are **off until you switch them on**.
 
 ```saralscript
-let name = "World"
-print "Hello", name
+fn greet(name):
+    ret "Hello " + name
+
+for name in ["Asha", "Ravi"]:
+    pr greet(name)
 ```
 
 ```text
-Hello World
+Hello Asha
+Hello Ravi
 ```
+
+## Why
+
+- **Run code you did not write.** Let users or an AI write rules for your app with [`runScript()`](docs/18-use-as-library.md): no files, no internet, and it is stopped if it runs too long.
+- **Easy to read and write.** Short, indented code that a beginner can follow.
+- **Whole web apps.** Pages, database, login, uploads and live messages are built in.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 24 or newer.
 
 ```bash
 npm install -g saralscript
@@ -33,6 +43,14 @@ saralscript hello.saral
 9. [Security](docs/09-security.md)
 10. [Reference (also good to paste into an AI assistant)](docs/10-reference.md)
 11. [Releasing a new version](docs/11-releasing.md)
+12. [Full-stack web apps](docs/12-full-stack-apps.md)
+13. [Databases](docs/13-databases.md)
+14. [Uploads, live messages, email and payments](docs/14-uploads-live-email-payments.md)
+15. [Putting your app online](docs/15-putting-online.md)
+16. [Writing rules](docs/16-writing-rules.md)
+17. [Routes and search engines](docs/17-routes-and-seo.md)
+18. [Use inside your Node.js app](docs/18-use-as-library.md)
+19. [Jobs and npm packages](docs/19-jobs-and-packages.md)
 
 ## Owner and license
 

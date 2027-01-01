@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createInterpreter } = require('../src/interpreter');
+const { createInterpreter } = require('../src/language/interpreter');
 
 // Runs a program and returns the printed lines
 function run(source, options = {}) {

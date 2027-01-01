@@ -5,11 +5,14 @@ const { SaralScriptError } = require('./error');
 const KEYWORDS = new Set([
   'let', 'print', 'if', 'else', 'while', 'for', 'break', 'continue',
   'function', 'return', 'try', 'catch', 'throw',
-  'true', 'false', 'null', 'and', 'or', 'not',
+  'true', 'false', 'null', 'and', 'or', 'not', 'elif',
 ]);
 
+// short forms of some keywords
+const SHORT = new Map([['pr', 'print'], ['fn', 'function'], ['def', 'function'], ['ret', 'return']]);
+
 const SYMBOLS = [
-  '==', '!=', '<=', '>=',
+  '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=',
   '+', '-', '*', '/', '%', '=', '<', '>',
   '(', ')', '{', '}', '[', ']', ',', ';', ':', '.',
 ];
@@ -25,9 +28,14 @@ function tokenize(source) {
   let pos = 0;
   let line = 1;
   let newlineBefore = false;
+  let lineStart = 0;
+  let indent = null;
 
   const add = (type, value) => {
-    tokens.push({ type, value, line, newlineBefore });
+    // the spaces before the first word of each line
+    const first = indent === null;
+    if (first) indent = source.slice(lineStart, pos).match(/^[ \t]*/)[0];
+    tokens.push({ type, value, line, newlineBefore, indent: first ? indent : undefined });
     newlineBefore = false;
   };
   const read = (pattern) => {
@@ -43,6 +51,8 @@ function tokenize(source) {
       line++;
       pos++;
       newlineBefore = true;
+      lineStart = pos;
+      indent = null;
     } else if (/\s/.test(ch)) {
       pos++;
     } else if (ch === '#') {
@@ -51,10 +61,11 @@ function tokenize(source) {
       add('number', Number(text));
       pos += text.length;
     } else if ((text = read(WORD))) {
-      add(KEYWORDS.has(text) ? text : 'name', text);
+      add(SHORT.get(text) ?? (KEYWORDS.has(text) ? text : 'name'), text);
       pos += text.length;
     } else if (ch === '"') {
       let value = '';
+      const opening = pos;
       pos++;
       while (source[pos] !== '"') {
         if (pos >= source.length || source[pos] === '\n') {
@@ -71,8 +82,10 @@ function tokenize(source) {
           value += source[pos++];
         }
       }
-      pos++;
+      const end = pos + 1;
+      pos = opening;
       add('string', value);
+      pos = end;
     } else {
       const symbol = SYMBOLS.find((s) => source.startsWith(s, pos));
       if (!symbol) throw new SaralScriptError(`Unexpected character: ${ch}`, line);
@@ -85,4 +98,4 @@ function tokenize(source) {
   return tokens;
 }
 
-module.exports = { tokenize };
+module.exports = { tokenize, SHORT };

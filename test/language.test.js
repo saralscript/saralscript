@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { createFiles } = require('../src/sandbox');
+const { createFiles } = require('../src/platform/files');
 const { run, folder } = require('./helpers');
 
 test('math order and text joining', () => {
@@ -180,8 +180,8 @@ test('errors carry a clear message and line number', () => {
   const cases = [
     ['print x', /Nothing is named/],
     ['print 1 / 0', /divide by zero/],
-    ['x = 1', /with let first/],
-    ['len = 1', /with let first/],
+    ['x += 1', /Nothing is named/],
+    ['len += 1', /Nothing is named/],
     ['break', /inside a loop/],
     ['return 1', /inside a function/],
     ['print [1][5]', /outside the list/],

@@ -53,7 +53,7 @@
     ]
   ],
   "indentationRules": {
-    "increaseIndentPattern": "\\{\\s*$",
+    "increaseIndentPattern": "^.*[:{]\\s*(#.*)?$",
     "decreaseIndentPattern": "^\\s*\\}"
   }
 }

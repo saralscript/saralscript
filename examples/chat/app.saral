@@ -1,0 +1,67 @@
+# Live chat with pictures: WebSocket, file upload and database.
+# Run with: saralscript --web examples/chat/app.saral
+
+fn page(content):
+  ret "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Chat</title><link rel=\"stylesheet\" href=\"/style.css\"></head><body><main><h1>Chat</h1>" + content + "</main></body></html>"
+
+fn line(message):
+  if contains(message, "photo"):
+    ret html("<li><strong>{from}</strong> <img src=\"/photo?file={photo}\" alt=\"picture\"></li>", message)
+  ret html("<li><strong>{from}</strong> {text}</li>", message)
+
+fn chat_page():
+  items = ""
+  total = db_count("messages")
+  skip = 0
+  if total > 30:
+    skip = total - 30
+  for message in db_page("messages", skip, 30):
+    items += line(message)
+  ret page("<ul id=\"messages\">" + items + "</ul><form id=\"say\"><input name=\"text\" maxlength=\"500\" required autocomplete=\"off\" aria-label=\"Message\"><button>Send</button></form><form method=\"post\" action=\"/photo\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"photo\" accept=\"image/*\" required aria-label=\"Picture\"><button>Share picture</button></form><script src=\"/chat.js\"></script>")
+
+fn is_picture(name):
+  parts = split(lower(name), ".")
+  ret contains(["png", "jpg", "jpeg", "gif", "webp"], parts[len(parts) - 1])
+
+# saves a message and shows it to everyone in the room
+fn say(message):
+  ws_broadcast("room", db_add("messages", message))
+
+fn app(request):
+  post = request.method == "POST"
+
+  if request.path == "/join" and post:
+    name = ""
+    if contains(request.form, "name"):
+      name = trim(request.form.name)
+    if name != "" and len(name) <= 30:
+      request.session["name"] = name
+    ret redirect("/")
+  if not contains(request.session, "name"):
+    ret page("<form method=\"post\" action=\"/join\"><label>Your name <input name=\"name\" required maxlength=\"30\"></label><button>Join</button></form>")
+  if request.path == "/photo" and post:
+    if contains(request.files, "photo") and is_picture(request.files.photo.name):
+      try:
+        say({ from: request.session.name, photo: save_upload(request.files.photo) })
+      catch message:
+        ret reply(400, page(html("<p>{message}</p><p><a href=\"/\">Back to the chat</a></p>", { message: message })))
+    ret redirect("/")
+  if request.path == "/photo" and contains(request.query, "file"):
+    ret send_upload(request.query.file)
+  if request.path == "/":
+    ret chat_page()
+  ret reply(404, page("<p><a href=\"/\">Back to the chat</a></p>"))
+
+# live messages
+fn socket(event):
+  if not contains(event.session, "name"):
+    ret null
+  if event.type == "open":
+    ws_join(event.client, "room")
+  if event.type == "message":
+    text = trim(event.text)
+    if text != "" and len(text) <= 500:
+      say({ from: event.session.name, text: text })
+
+on_socket(socket)
+serve(3000, app)

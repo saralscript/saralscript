@@ -1,8 +1,8 @@
 {
   "name": "saralscript",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A small programming language with permissions that are off until you switch them on",
-  "main": "src/interpreter.js",
+  "main": "src/index.js",
   "bin": {
     "saralscript": "bin/saralscript.js"
   },
@@ -10,7 +10,14 @@
     "bin",
     "src",
     "docs",
-    "examples/*.saral"
+    "examples/*.saral",
+    "examples/todo-app/app.saral",
+    "examples/todo-app/Dockerfile",
+    "examples/todo-app/public",
+    "examples/chat/app.saral",
+    "examples/chat/public",
+    "examples/blog/app.saral",
+    "examples/blog/public"
   ],
   "scripts": {
     "test": "node --test",
@@ -20,7 +27,7 @@
     "@anthropic-ai/sdk": "^1.25.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "keywords": [
     "programming-language",
@@ -37,5 +44,10 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/saralscript/saralscript.git"
+  },
+  "optionalDependencies": {
+    "mongodb": "^8.0.0",
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1"
   }
 }
