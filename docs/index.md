@@ -25,4 +25,4 @@ saralscript hello.saral
 10. [Reference (also good to paste into an AI assistant)](10-reference.md)
 11. [Releasing a new version](11-releasing.md)
 
-Created and owned by **Md Arif Rasool** ([Website](https://mdarifrasool.com), [GitHub](https://github.com/mdarifrasool), [LinkedIn](https://in.linkedin.com/in/mdarifrasool)). Source code: [mdarifrasool/saralscript](https://github.com/mdarifrasool/saralscript).
+Created and owned by **Md Arif Rasool** ([Website](https://mdarifrasool.com), [GitHub](https://github.com/mdarifrasool), [LinkedIn](https://in.linkedin.com/in/mdarifrasool)). Source code: [saralscript/saralscript](https://github.com/saralscript/saralscript).
