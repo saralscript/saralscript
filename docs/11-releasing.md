@@ -54,4 +54,4 @@ Change the code, run `npm version patch`, then `npm publish`.
 
 ## Documentation website
 
-[saralscript.github.io](https://saralscript.github.io/) is a copy of the `docs` folder, kept in the `saralscript/saralscript.github.io` repository. After changing the docs, copy the files there, then commit and push.
+[saralscript.github.io](https://saralscript.github.io/) is published from this `docs` folder. Change the files here, commit and push: the website picks them up within about an hour. To publish at once, open the **Actions** tab of `saralscript/saralscript.github.io` and press **Run workflow** on "Publish documentation".
