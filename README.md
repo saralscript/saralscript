@@ -16,7 +16,7 @@ Hello World
 You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-npm install -g https://github.com/mdarifrasool/saralscript/archive/refs/heads/main.tar.gz
+npm install -g saralscript
 saralscript hello.saral
 ```
 

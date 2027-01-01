@@ -6,7 +6,7 @@
 2. Install SaralScript:
 
 ```bash
-npm install -g https://github.com/mdarifrasool/saralscript/archive/refs/heads/main.tar.gz
+npm install -g saralscript
 ```
 
 Working from the source folder instead? Run `npm install` once, then use `node bin/saralscript.js` wherever these pages say `saralscript`.

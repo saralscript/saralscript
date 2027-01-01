@@ -7,7 +7,7 @@ A small programming language that runs on Node.js. Internet, websites, video and
 You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-npm install -g https://github.com/mdarifrasool/saralscript/archive/refs/heads/main.tar.gz
+npm install -g saralscript
 saralscript hello.saral
 ```
 
