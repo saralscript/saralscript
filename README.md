@@ -30,6 +30,12 @@ npm install -g saralscript
 saralscript hello.saral
 ```
 
+On macOS or Linux you can use [Homebrew](https://brew.sh) instead, which brings Node.js with it:
+
+```bash
+brew install saralscript/tap/saralscript
+```
+
 ## Documentation
 
 1. [Getting started](docs/01-getting-started.md)
