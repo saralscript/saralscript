@@ -9,6 +9,12 @@
 npm install -g saralscript
 ```
 
+On macOS or Linux you can use [Homebrew](https://brew.sh) instead, which brings Node.js with it:
+
+```bash
+brew install saralscript/tap/saralscript
+```
+
 Working from the source folder instead? Run `npm install` once, then use `node bin/saralscript.js` wherever these pages say `saralscript`.
 
 ## Colors in VS Code (beta)
