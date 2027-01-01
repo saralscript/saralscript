@@ -11,6 +11,10 @@ npm install -g saralscript
 
 Working from the source folder instead? Run `npm install` once, then use `node bin/saralscript.js` wherever these pages say `saralscript`.
 
+## Colors in VS Code (beta)
+
+Download `saralscript-0.1.0.vsix` from the [latest release](https://github.com/saralscript/saralscript/releases/latest). In VS Code, open the Extensions view, choose **...** then **Install from VSIX...**, and pick the file.
+
 ## Your first program
 
 Save this as `hello.saral`:

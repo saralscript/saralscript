@@ -1,0 +1,39 @@
+{
+  "name": "saralscript",
+  "displayName": "SaralScript",
+  "description": "Syntax colors for SaralScript (.saral) files",
+  "version": "0.1.0",
+  "publisher": "saralscript",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/saralscript/saralscript.git"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "saralscript",
+        "aliases": [
+          "SaralScript"
+        ],
+        "extensions": [
+          ".saral"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "saralscript",
+        "scopeName": "source.saralscript",
+        "path": "./syntaxes/saralscript.tmLanguage.json"
+      }
+    ]
+  }
+}
